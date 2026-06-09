@@ -1,0 +1,43 @@
+{% extends 'mkutano/base.html' %}
+{% load static %}
+
+{% block title %}Officer Login | e-Police{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <img src="{% static 'img/tpflogo.png' %}" alt="TPF Logo"
+                 style="height:80px;width:auto;margin-bottom:16px;"
+                 onerror="this.style.display='none';document.getElementById('fallback-icon').style.display='block'">
+            <div id="fallback-icon" style="display:none;font-size:3rem;margin-bottom:12px;">🦅</div>
+            <h2>Officer Login</h2>
+            <p>e-Police — Tanzania Police Force</p>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="alert alert-error">Invalid username or password. Please try again.</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input type="text" name="username" id="id_username" class="form-control"
+                       placeholder="Enter your username" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="id_password">Password</label>
+                <input type="password" name="password" id="id_password" class="form-control"
+                       placeholder="Enter your password" required>
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-primary btn-full">Login →</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Not an officer? <a href="{% url 'token_join_page' %}" style="color:#1B4F8A;font-weight:600;">Join by Invitation</a></p>
+            <p style="margin-top:8px;color:#94a3b8;font-size:0.75rem;">This system is for authorized TPF personnel only</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

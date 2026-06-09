@@ -1,0 +1,238 @@
+{% extends 'mkutano/base.html' %}
+{% load static %}
+
+{% block title %}e-police | welcome{% endblock %}
+
+{% block content %}
+<div class="hero-page">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <div class="govt-logo">
+             <img src="{% static 'img/tpflogo.png' %}" alt="Tanzania Police Force" style="height:120px;width:auto;filter:drop-shadow(0 4px 20px rgba(0,0,0,0.4));">
+        </div>
+        <h1 class="hero-title">e-Police</h1>
+        <p class="hero-subtitle">digital platform for police meetings</p>
+        <p class="hero-desc">TANZANIA POLICE</p>
+
+        <!-- Login button -->
+        <div class="hero-actions">
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg">Login</a>
+        </div>
+
+        <!-- TOKEN JOIN SECTION -->
+        <div class="token-section">
+            <div class="token-divider">
+                <span>or join with an invitation token</span>
+            </div>
+            <div class="token-box">
+                <div class="token-icon">🔑</div>
+                <p class="token-desc">Have an invitation link or token? Enter it below to join the meeting directly.</p>
+                <form id="token-form" onsubmit="joinWithToken(event)">
+                    <div class="token-input-row">
+                        <input
+                            type="text"
+                            id="token-input"
+                            class="token-input"
+                            placeholder="Paste your token or full invitation link here..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        >
+                        <button type="submit" class="token-btn">
+                            Join Meeting →
+                        </button>
+                    </div>
+                    <p id="token-error" class="token-error" style="display:none;">
+                        ⚠️ Invalid token or link. Please check and try again.
+                    </p>
+                </form>
+                <p class="token-hint">
+                    The token looks like: <code>550e8400-e29b-41d4-a716-446655440000</code>
+                </p>
+            </div>
+        </div>
+
+        <!-- Feature cards -->
+        <div class="hero-features">
+            <div class="feature-card">
+                <span class="feature-icon">📹</span>
+                <h3>Video Conferencing</h3>
+                <p>Join meetings with high-quality video and audio</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🔒</span>
+                <h3>Secure Data Storage</h3>
+                <p>Your data is protected with state-of-the-art security technology</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">📝</span>
+                <h3>Meeting Minutes</h3>
+                <p>Save decisions and details of your meetings</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* TOKEN SECTION */
+.token-section {
+    margin: 0 auto 2.5rem;
+    max-width: 560px;
+    width: 100%;
+}
+
+.token-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    color: rgba(255,255,255,0.45);
+    font-size: 0.82rem;
+    letter-spacing: 0.5px;
+}
+.token-divider::before,
+.token-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.2);
+}
+
+.token-box {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+}
+
+.token-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+}
+
+.token-desc {
+    color: rgba(255,255,255,0.75);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    line-height: 1.5;
+}
+
+.token-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.token-input {
+    flex: 1;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 10px;
+    color: white;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+    font-family: 'Ubuntu Mono', monospace;
+    transition: border-color 0.2s;
+    outline: none;
+}
+.token-input:focus {
+    border-color: rgba(255,255,255,0.6);
+    background: rgba(255,255,255,0.18);
+}
+.token-input::placeholder {
+    color: rgba(255,255,255,0.4);
+    font-family: inherit;
+    font-size: 0.82rem;
+}
+
+.token-btn {
+    background: white;
+    color: #1B4F8A;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+.token-btn:hover {
+    background: #f0f7ff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+.token-error {
+    color: #fca5a5;
+    font-size: 0.8rem;
+    margin-top: 6px;
+}
+
+.token-hint {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.73rem;
+    margin-top: 12px;
+}
+.token-hint code {
+    background: rgba(255,255,255,0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Ubuntu Mono', monospace;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.7);
+}
+
+@media (max-width: 600px) {
+    .token-input-row { flex-direction: column; }
+    .token-btn { width: 100%; }
+}
+</style>
+
+<script>
+function joinWithToken(e) {
+    e.preventDefault();
+    const raw = document.getElementById('token-input').value.trim();
+    const errEl = document.getElementById('token-error');
+    errEl.style.display = 'none';
+
+    if (!raw) return;
+
+    // UUID regex
+    const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+    // Check if it's a full URL — extract token from it
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        const match = raw.match(uuidRegex);
+        if (match) {
+            window.location.href = '/join/' + match[0] + '/';
+            return;
+        }
+    }
+
+    // Check if it's just a UUID token
+    if (uuidRegex.test(raw)) {
+        const token = raw.match(uuidRegex)[0];
+        window.location.href = '/join/' + token + '/';
+        return;
+    }
+
+    // Invalid
+    errEl.style.display = 'block';
+}
+
+// Allow pasting full link — auto-extract and redirect immediately
+document.getElementById('token-input').addEventListener('paste', function(e) {
+    setTimeout(() => {
+        const val = this.value.trim();
+        const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+        if ((val.startsWith('http') || val.startsWith('https')) && uuidRegex.test(val)) {
+            const token = val.match(uuidRegex)[0];
+            window.location.href = '/join/' + token + '/';
+        }
+    }, 50);
+});
+</script>
+{% endblock %}

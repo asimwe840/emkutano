@@ -1,0 +1,233 @@
+{% extends 'mkutano/base.html' %}
+
+{% block title %}Manage Invitations | {{ meeting.name }}{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>📨 Manage Invitations</h1>
+            <p class="page-subtitle">{{ meeting.name }} &nbsp;·&nbsp; Room: <code>{{ meeting.room_id }}</code></p>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'description' meeting.id %}" class="btn btn-outline">← Details</a>
+            {% if meeting.status == 'waiting' %}
+            <a href="{% url 'start_meeting' meeting.id %}" class="btn btn-success">▶ Start Meeting</a>
+            {% elif meeting.status == 'continues' %}
+            <a href="{% url 'room_meeting' meeting.id %}" class="btn btn-danger">🔴 Join Room</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="invite-grid">
+        <!-- LEFT COLUMN: Add invites -->
+        <div>
+            <!-- Invite System User -->
+            <div class="invite-card">
+                <h3>👤 Invite System User</h3>
+                <form method="post" action="{% url 'send_invite' meeting.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="invite_type" value="user">
+                    <div class="form-group">
+                        <input type="text" id="search-users" class="form-control" placeholder="Search by name or username...">
+                    </div>
+                    <div class="user-checkboxes" id="user-list">
+                        {% for u in users %}
+                        <label class="user-item" data-search="{{ u.get_full_name|lower }} {{ u.username|lower }}">
+                            <input type="checkbox" name="user_ids" value="{{ u.id }}">
+                            <span class="u-avatar">{{ u.username|first|upper }}</span>
+                            <span class="u-info">
+                                <span class="u-name">{{ u.get_full_name|default:u.username }}</span>
+                                <span class="u-sub">{{ u.username }} · {{ u.email|default:"no email" }}</span>
+                            </span>
+                        </label>
+                        {% empty %}
+                        <p style="padding:1rem;color:var(--gray-600);font-size:0.85rem;">No other users found.</p>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full" style="margin-top:10px;">📧 Send Invitations</button>
+                </form>
+            </div>
+
+            <!-- Invite by Email -->
+            <div class="invite-card">
+                <h3>📧 Invite by Email</h3>
+                <form method="post" action="{% url 'send_invite' meeting.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="invite_type" value="email">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. SSP John Mwangi">
+                    </div>
+                    <div class="form-group">
+                        <label>Rank / Position</label>
+                        <input type="text" name="position" class="form-control" placeholder="e.g. Senior Superintendent">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" name="email" class="form-control" placeholder="officer@tpf.go.tz" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">📨 Send Email Invite</button>
+                </form>
+            </div>
+
+            <!-- Token-only Invite -->
+            <div class="invite-card" style="background:#f0f7ff;border:1px solid #bfdbfe;">
+                <h3>🔗 Generate Token Link</h3>
+                <p style="font-size:0.83rem;color:var(--gray-600);margin-bottom:1rem;">
+                    For officers without email — generate a link and share manually.
+                </p>
+                <form method="post" action="{% url 'send_invite' meeting.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="invite_type" value="token">
+                    <div class="form-group">
+                        <label>Officer Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. ACP Fatma Salim" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Rank / Position</label>
+                        <input type="text" name="position" class="form-control" placeholder="e.g. Assistant Commissioner">
+                    </div>
+                    <button type="submit" class="btn btn-outline btn-full">🔑 Generate Token</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Sent Invitations -->
+        <div>
+            <div class="invite-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                    <h3>📋 Sent Invitations ({{ mialiko.count }})</h3>
+                </div>
+
+                {% if mialiko %}
+                <div class="mialiko-list">
+                    {% for inv in mialiko %}
+                    <div class="mwaliko-item">
+                        <div class="mwaliko-avatar">{{ inv.get_jina|first|upper }}</div>
+                        <div class="mwaliko-info">
+                            <span class="mwaliko-jina">{{ inv.get_jina }}</span>
+                            {% if inv.position %}<span style="font-size:0.72rem;color:var(--blue-tz);">{{ inv.position }}</span>{% endif %}
+                            <span class="mwaliko-email">{{ inv.get_email|default:"No email — token only" }}</span>
+                            <div class="mwaliko-badges">
+                                <span class="badge-status status-{{ inv.status }}">{{ inv.get_status_display }}</span>
+                                {% if inv.email_sent %}
+                                <span class="badge-sent">✉ Sent</span>
+                                {% elif inv.get_email %}
+                                <span class="badge-nosent">✉ Not sent</span>
+                                {% else %}
+                                <span class="badge-nomail">🔗 Token only</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="mwaliko-actions">
+                            <button class="btn btn-sm btn-outline"
+                                onclick="copyLink('{{ base_url }}{% url 'join_via_token' inv.token %}', this)">
+                                🔗 Copy Link
+                            </button>
+                            <a class="btn btn-sm"
+                                style="background:#25D366;color:white;text-decoration:none;"
+                                href="https://wa.me/?text={{ 'You are invited to join a TPF meeting:%0A%0AMeeting: '|urlencode }}{{ inv.meeting.name|urlencode }}%0ADate: {{ inv.meeting.starting|date:'d M Y, H:i'|urlencode }}%0ARoom: {{ inv.meeting.room_id }}%0A%0AJoin link:%0A{{ base_url }}{% url 'join_via_token' inv.token %}"
+                                target="_blank">
+                                WhatsApp
+                            </a>
+                            {% if inv.get_email %}
+                            <a class="btn btn-sm"
+                                style="background:#1B4F8A;color:white;text-decoration:none;"
+                                href="mailto:{{ inv.get_email }}?subject=Meeting Invitation: {{ inv.meeting.name|urlencode }}&body=You are invited to join a TPF meeting:%0A%0AMeeting: {{ inv.meeting.name|urlencode }}%0ADate: {{ inv.meeting.starting|date:'d M Y, H:i' }}%0ARoom ID: {{ inv.meeting.room_id }}%0A%0AJoin link:%0A{{ base_url }}{% url 'join_via_token' inv.token %}%0A%0ATanzania Police Force">
+                                ✉️ Email
+                            </a>
+                            {% endif %}
+                            
+                            <form method="post" action="{% url 'delete_invite' inv.id %}" style="display:inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Remove this invitation?')">🗑</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p>No invitations yet. Use the forms on the left to invite participants.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Meeting Details Card -->
+            <div class="invite-card" style="background:#f8fafc;">
+                <h3>📋 Meeting Details to Share</h3>
+                <table style="width:100%;font-size:0.85rem;border-collapse:collapse;">
+                    <tr><td style="padding:5px 0;color:var(--gray-600);width:40%;">Meeting</td><td><strong>{{ meeting.name }}</strong></td></tr>
+                    <tr><td style="padding:5px 0;color:var(--gray-600);">Date</td><td>{{ meeting.starting|date:"d M Y, H:i" }}</td></tr>
+                    <tr><td style="padding:5px 0;color:var(--gray-600);">Room ID</td><td><code>{{ meeting.room_id }}</code></td></tr>
+                    <tr><td style="padding:5px 0;color:var(--gray-600);">Chairperson</td><td>{{ meeting.chairperson.get_full_name|default:meeting.chairperson.username }}</td></tr>
+                    <tr><td style="padding:5px 0;color:var(--gray-600);">Status</td><td><span class="badge badge-{{ meeting.status }}">{{ meeting.get_status_display }}</span></td></tr>
+                </table>
+                <div style="margin-top:12px;display:flex;gap:8px;">
+                    <input id="room-link" class="form-control" style="font-size:0.78rem;"
+                        value="{{ base_url }}{% url 'room_meeting' meeting.id %}" readonly>
+                    <button class="btn btn-primary btn-sm" onclick="copyLink('{{ base_url }}{% url 'room_meeting' meeting.id %}', this)">Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="copy-toast" style="position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;padding:10px 20px;border-radius:8px;font-size:0.85rem;z-index:9999;opacity:0;transition:opacity 0.3s;pointer-events:none;">✅ Copied!</div>
+
+<style>
+/* Your existing styles remain the same */
+.invite-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+.invite-card { background:white; border-radius:12px; padding:1.5rem; box-shadow:0 4px 24px rgba(0,0,0,0.08); margin-bottom:1rem; }
+.invite-card h3 { font-size:1rem; color:var(--blue-dark); margin-bottom:1rem; font-weight:600; }
+.user-checkboxes { max-height:240px; overflow-y:auto; border:1px solid var(--gray-200); border-radius:8px; }
+.user-item { display:flex; align-items:center; gap:10px; padding:9px 12px; cursor:pointer; border-bottom:1px solid var(--gray-100); transition:background 0.15s; }
+.user-item:hover { background:var(--gray-50); }
+.user-item:last-child { border-bottom:none; }
+.user-item.hidden { display:none; }
+.user-item input { flex-shrink:0; }
+.u-avatar { width:30px; height:30px; background:var(--blue-tz); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.8rem; flex-shrink:0; }
+.u-info { display:flex; flex-direction:column; }
+.u-name { font-size:0.88rem; font-weight:600; color:var(--blue-dark); }
+.u-sub { font-size:0.73rem; color:var(--gray-600); }
+.mialiko-list { display:flex; flex-direction:column; gap:10px; }
+.mwaliko-item { display:flex; align-items:center; gap:10px; padding:10px; background:var(--gray-50); border-radius:8px; }
+.mwaliko-avatar { width:36px; height:36px; background:var(--blue-tz); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem; flex-shrink:0; }
+.mwaliko-info { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.mwaliko-jina { font-size:0.88rem; font-weight:600; color:var(--blue-dark); }
+.mwaliko-email { font-size:0.73rem; color:var(--gray-600); }
+.mwaliko-badges { display:flex; gap:4px; flex-wrap:wrap; }
+.mwaliko-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:flex-end; flex-shrink:0; max-width:220px; }
+.badge-status { font-size:0.7rem; padding:2px 8px; border-radius:10px; font-weight:600; }
+.status-pending { background:#fef3c7; color:#92400e; }
+.status-accepted { background:#dcfce7; color:#15803d; }
+.badge-sent { font-size:0.7rem; padding:2px 8px; border-radius:10px; background:#dcfce7; color:#15803d; }
+.badge-nosent { font-size:0.7rem; padding:2px 8px; border-radius:10px; background:#fef3c7; color:#92400e; }
+.badge-nomail { font-size:0.7rem; padding:2px 8px; border-radius:10px; background:#e0e7ff; color:#3730a3; }
+@media(max-width:900px){ .invite-grid{ grid-template-columns:1fr; } }
+</style>
+
+<script>
+document.getElementById('search-users').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.user-item').forEach(el => {
+        el.classList.toggle('hidden', q.length > 0 && !el.dataset.search.includes(q));
+    });
+});
+
+function copyLink(url, btn) {
+    navigator.clipboard.writeText(url).then(() => {
+        const toast = document.getElementById('copy-toast');
+        toast.style.opacity = '1';
+        setTimeout(() => toast.style.opacity = '0', 2000);
+        if (btn) { 
+            const orig = btn.textContent; 
+            btn.textContent = '✅ Copied!'; 
+            setTimeout(() => btn.textContent = orig, 2000); 
+        }
+    });
+}
+</script>
+{% endblock %}

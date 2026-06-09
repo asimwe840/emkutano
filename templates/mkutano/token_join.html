@@ -1,0 +1,90 @@
+{% extends 'mkutano/base.html' %}
+{% load static %}
+
+{% block title %}Join by Invitation | e-Police{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <img src="{% static 'img/tpflogo.png' %}" alt="TPF Logo"
+                 style="height:80px;width:auto;margin-bottom:16px;"
+                 onerror="this.style.display='none';document.getElementById('fallback-icon2').style.display='block'">
+            <div id="fallback-icon2" style="display:none;font-size:3rem;margin-bottom:12px;">🔑</div>
+            <h2>Join by Invitation</h2>
+            <p>Paste your invitation token or link below</p>
+        </div>
+
+        <div class="token-form-area">
+            <div class="form-group">
+                <label>Invitation Token or Link</label>
+                <textarea
+                    id="token-input"
+                    class="form-control"
+                    rows="3"
+                    placeholder="Paste your token or full invitation link here...&#10;e.g. 550e8400-e29b-41d4-a716-446655440000"
+                    style="font-family:'Ubuntu Mono',monospace;font-size:0.85rem;resize:none;"></textarea>
+            </div>
+
+            <div id="token-error" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #dc2626;padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:12px;">
+                ⚠️ Invalid token or link. Please check and try again.
+            </div>
+
+            <button onclick="joinWithToken()" class="btn btn-primary btn-full" style="font-size:1rem;padding:13px;">
+                🔑 Join Meeting →
+            </button>
+        </div>
+
+        <div class="auth-footer" style="margin-top:1.5rem;">
+            <div style="background:#f8fafc;border-radius:10px;padding:14px;text-align:left;font-size:0.82rem;color:#475569;margin-bottom:1rem;">
+                <strong style="display:block;margin-bottom:6px;color:#1B4F8A;">How it works:</strong>
+                <p style="margin:0;line-height:1.7;">
+                    1. You receive a meeting invitation with a unique link or token<br>
+                    2. Paste the full link <em>or</em> just the token here<br>
+                    3. Click "Join Meeting" to enter the room
+                </p>
+            </div>
+            <p>Are you a TPF officer? <a href="{% url 'login' %}" style="color:#1B4F8A;font-weight:600;">Login here</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function joinWithToken() {
+    const raw = document.getElementById('token-input').value.trim();
+    const errEl = document.getElementById('token-error');
+    errEl.style.display = 'none';
+
+    if (!raw) {
+        errEl.textContent = '⚠️ Please paste your invitation token or link first.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+    const match = raw.match(uuidRegex);
+
+    if (match) {
+        window.location.href = '/join/' + match[0] + '/';
+    } else {
+        errEl.textContent = '⚠️ Invalid token or link. Please check and try again.';
+        errEl.style.display = 'block';
+    }
+}
+
+// Auto-redirect if full link pasted
+document.getElementById('token-input').addEventListener('paste', function() {
+    setTimeout(() => {
+        const val = this.value.trim();
+        const uuidRegex = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+        if (val.startsWith('http') && uuidRegex.test(val)) {
+            window.location.href = '/join/' + val.match(uuidRegex)[0] + '/';
+        }
+    }, 100);
+});
+
+document.getElementById('token-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); joinWithToken(); }
+});
+</script>
+{% endblock %}

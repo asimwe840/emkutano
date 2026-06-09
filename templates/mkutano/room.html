@@ -1,0 +1,451 @@
+{% extends 'mkutano/base.html' %}
+{% load static %}
+
+{% block title %}{{ meeting.name }} | e-Police Meeting{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/chumba.css' %}">
+<style>
+/* ── MODAL BASE ─────────────────────────────────────────────────────── */
+.modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.82); z-index: 1000;
+    align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+
+/* ── DEVICE MODAL ───────────────────────────────────────────────────── */
+.modal-box {
+    background: #1a2332; border-radius: 18px; padding: 28px;
+    width: 440px; max-width: 95vw; color: white;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+}
+.modal-box h3 { font-size: 1.15rem; margin-bottom: 4px; }
+.modal-box > p { color: rgba(255,255,255,0.5); font-size: 0.83rem; margin-bottom: 16px; }
+
+/* Preview area */
+.modal-preview {
+    width: 100%; aspect-ratio: 16/9;
+    background: #0d1117; border-radius: 12px;
+    margin-bottom: 16px; overflow: hidden; position: relative;
+}
+.modal-preview video {
+    width: 100%; height: 100%; object-fit: cover;
+    transform: scaleX(-1); display: block;
+}
+#preview-avatar {
+    position: absolute; inset: 0;
+    background: #0d1117;
+    display: none;
+    align-items: center; justify-content: center;
+}
+.preview-avatar-circle {
+    width: 72px; height: 72px; background: #1B4F8A;
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 2rem; font-weight: 700; color: white;
+}
+
+/* Toggle buttons — like Teams */
+.toggle-row { display: flex; gap: 10px; margin-bottom: 14px; }
+.media-toggle {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 11px 14px;
+    cursor: pointer; color: white; font-family: inherit;
+    transition: all 0.2s; user-select: none;
+}
+.media-toggle.on  { background: rgba(27,79,138,0.3); border-color: rgba(27,79,138,0.7); }
+.media-toggle.off { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); }
+.media-toggle:hover { filter: brightness(1.15); }
+
+.toggle-emoji { font-size: 1.25rem; }
+.toggle-label { font-size: 0.8rem; flex: 1; text-align: left; font-weight: 500; }
+
+/* Pill switch */
+.toggle-pill {
+    width: 38px; height: 21px; border-radius: 11px;
+    background: rgba(255,255,255,0.18);
+    position: relative; transition: background 0.2s; flex-shrink: 0;
+}
+.media-toggle.on  .toggle-pill { background: #22c55e; }
+.media-toggle.off .toggle-pill { background: rgba(239,68,68,0.55); }
+.toggle-knob {
+    position: absolute; top: 2.5px; left: 2.5px;
+    width: 16px; height: 16px; background: white;
+    border-radius: 50%; transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.media-toggle.on .toggle-knob { transform: translateX(17px); }
+
+/* Device selects */
+.device-selects { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.device-select-row { display: flex; align-items: center; gap: 10px; }
+.device-select-row span { font-size: 1rem; width: 22px; text-align: center; }
+.device-select-row select {
+    flex: 1; background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px; color: white;
+    padding: 8px 10px; font-size: 0.83rem; font-family: inherit;
+    cursor: pointer;
+}
+.device-select-row select option { background: #1a2332; }
+
+/* Error box */
+#device-error {
+    display: none;
+    background: rgba(239,68,68,0.13);
+    border: 1px solid rgba(239,68,68,0.38);
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 0.8rem; color: #fca5a5;
+    margin-bottom: 12px; line-height: 1.5;
+}
+
+/* Join button */
+.btn-join {
+    width: 100%; padding: 13px; background: #1B4F8A;
+    color: white; border: none; border-radius: 10px;
+    font-size: 0.95rem; font-weight: 700;
+    font-family: inherit; cursor: pointer; transition: background 0.2s;
+}
+.btn-join:hover { background: #2563a8; }
+.btn-join-ghost {
+    width: 100%; padding: 10px; margin-top: 8px;
+    background: transparent; color: rgba(255,255,255,0.45);
+    border: none; font-size: 0.82rem; font-family: inherit;
+    cursor: pointer; transition: color 0.2s;
+}
+.btn-join-ghost:hover { color: rgba(255,255,255,0.75); }
+
+/* ── SHARE MODAL ────────────────────────────────────────────────────── */
+.share-modal {
+    background: #1a2332; border-radius: 18px; padding: 26px;
+    width: 480px; max-width: 95vw; color: white;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    max-height: 90vh; overflow-y: auto;
+}
+.share-modal h3 { margin-bottom: 18px; font-size: 1.1rem; }
+.share-section { margin-bottom: 16px; }
+.share-section label {
+    font-size: 0.73rem; color: rgba(255,255,255,0.45);
+    display: block; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.6px;
+}
+.share-row { display: flex; gap: 8px; }
+.share-input {
+    flex: 1; background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 8px; color: white;
+    padding: 9px 12px; font-size: 0.82rem;
+    font-family: 'Ubuntu Mono', monospace;
+}
+.btn-copy-sm {
+    background: #1B4F8A; color: white; border: none;
+    border-radius: 8px; padding: 9px 14px;
+    cursor: pointer; font-size: 0.8rem; white-space: nowrap;
+    transition: background 0.2s;
+}
+.btn-copy-sm:hover { background: #2563a8; }
+.invite-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.8rem; }
+.invite-table th {
+    padding: 6px 8px; text-align: left;
+    color: rgba(255,255,255,0.4); font-weight: 500;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.invite-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.invite-table td:last-child button {
+    background: rgba(255,255,255,0.08); border: none; color: white;
+    padding: 3px 10px; border-radius: 6px; cursor: pointer; font-size: 0.75rem;
+}
+.invite-table td:last-child button:hover { background: #1B4F8A; }
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.status-dot.accepted { background: #22c55e; }
+.status-dot.pending  { background: #f59e0b; }
+
+/* ── MISC ROOM STYLES ───────────────────────────────────────────────── */
+.hand-raised {
+    position: absolute; top: 8px; right: 8px; font-size: 1.4rem;
+    animation: wave 0.5s ease infinite alternate;
+}
+@keyframes wave { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+
+.unread-badge {
+    position: absolute; top: -4px; right: -4px;
+    background: #ef4444; color: white; border-radius: 50%;
+    width: 16px; height: 16px; font-size: 0.65rem;
+    display: flex; align-items: center; justify-content: center;
+}
+.ctrl-btn { position: relative; }
+
+.notif-toast {
+    position: fixed; top: 80px; right: 20px;
+    background: #1a2332; color: white;
+    padding: 10px 16px; border-radius: 10px; font-size: 0.85rem;
+    z-index: 2000; transform: translateX(120%); transition: transform 0.3s;
+    border-left: 4px solid #1B4F8A; max-width: 300px; pointer-events: none;
+}
+.notif-toast.show { transform: translateX(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ═══ DEVICE SETUP MODAL ═══ -->
+<div class="modal-overlay show" id="device-modal">
+    <div class="modal-box">
+        <h3>🎥 Setup Before Joining</h3>
+        <p>Configure your camera and microphone</p>
+
+        <!-- Live preview -->
+        <div class="modal-preview">
+            <video id="preview-video" autoplay muted playsinline></video>
+            <div id="preview-avatar">
+                <div class="preview-avatar-circle">{{ mtumiaji_jina|first|upper }}</div>
+            </div>
+        </div>
+
+        <!-- Camera & Mic toggles -->
+        <div class="toggle-row">
+            <button class="media-toggle on" id="toggle-cam-preview" onclick="togglePreviewCam()">
+                <span class="toggle-emoji" id="cam-toggle-icon">📹</span>
+                <span class="toggle-label">Camera</span>
+                <div class="toggle-pill"><div class="toggle-knob"></div></div>
+            </button>
+            <button class="media-toggle on" id="toggle-mic-preview" onclick="togglePreviewMic()">
+                <span class="toggle-emoji" id="mic-toggle-icon">🎙️</span>
+                <span class="toggle-label">Microphone</span>
+                <div class="toggle-pill"><div class="toggle-knob"></div></div>
+            </button>
+        </div>
+
+        <!-- Device selectors -->
+        <div class="device-selects">
+            <div class="device-select-row">
+                <span>📹</span>
+                <select id="select-camera"><option>Loading cameras...</option></select>
+            </div>
+            <div class="device-select-row">
+                <span>🎙️</span>
+                <select id="select-mic"><option>Loading microphones...</option></select>
+            </div>
+        </div>
+
+        <!-- Error message -->
+        <div id="device-error"></div>
+
+        <!-- Join buttons -->
+        <button class="btn-join" id="btn-join-with-media">Join Now</button>
+        <button class="btn-join-ghost" onclick="joinWithoutMedia()">Join without camera / mic</button>
+    </div>
+</div>
+
+<!-- ═══ SHARE / INVITE MODAL ═══ -->
+<div class="modal-overlay" id="share-modal">
+    <div class="share-modal">
+        <h3>📨 Share & Invite</h3>
+
+        <div class="share-section">
+            <label>Room ID</label>
+            <div class="share-row">
+                <input class="share-input" id="inp-room-id" value="{{ meeting.room_id }}" readonly >
+                <button class="btn-copy-sm" onclick="copyText('inp-room-id','Room ID copied!')">Copy</button>
+            </div>
+        </div>
+
+        <div class="share-section">
+            <label>Direct Meeting Link</label>
+            <div class="share-row">
+                <input class="share-input" id="inp-room-link"
+                    value="{{ request.scheme }}://{{ request.get_host }}{% url 'room_meeting' meeting.id %}" readonly>
+                <button class="btn-copy-sm" onclick="copyText('inp-room-link','Meeting link copied!')">Copy</button>
+            </div>
+        </div>
+
+        {% if mialiko %}
+        <div class="share-section">
+            <label>Personal Token Links</label>
+            <table class="invite-table">
+                <thead>
+                    <tr><th>Name</th><th>Rank</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for inv in mialiko %}
+                    <tr>
+                        <td>{{ inv.get_jina }}</td>
+                        <td>{{ inv.cheo|default:"—" }}</td>
+                        <td>
+                            <span class="status-dot {{ inv.status }}"></span>
+                            {{ inv.get_status_display }}
+                        </td>
+                        <td>
+                            <button onclick="copyTokenLink('{{ request.scheme }}://{{ request.get_host }}{% url 'join_via_token' inv.token %}')">
+                                🔗 Copy
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <div class="share-section">
+            <label>Full Invitation Text</label>
+            <div class="share-row">
+                <textarea class="share-input" id="inp-full-invite" rows="6" readonly
+                    style="font-size:0.74rem;line-height:1.6;resize:none;">You are invited to join a Police meeting:
+
+Meeting : {{ meeting.name }}
+Date    : {{ meeting.starting|date:"d M Y, H:i" }}
+Room ID : {{ meeting.room_id }}
+Chair   : {{ meeting.chairperson.get_full_name|default:meeting.chairperson.username }}
+
+Join link:
+{{ request.scheme }}://{{ request.get_host }}{% url 'room_meeting' meeting.id %}
+
+e-Police Meeting System | Tanzania Police Force</textarea>
+                <button class="btn-copy-sm" onclick="copyText('inp-full-invite','Invitation text copied!')">Copy</button>
+            </div>
+        </div>
+
+        <button onclick="document.getElementById('share-modal').classList.remove('show')"
+            style="width:100%;margin-top:4px;background:rgba(255,255,255,0.07);color:white;border:none;border-radius:8px;padding:10px;cursor:pointer;font-family:inherit;">
+            Close
+        </button>
+    </div>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="notif-toast" id="notif-toast"></div>
+
+<!-- ═══ CONFERENCE ROOM ═══ -->
+<div class="conference-room">
+
+    <!-- Header -->
+    <div class="conf-header">
+        <div class="conf-title">
+            <span class="live-dot"></span>
+            <h2>{{ meeting.name }}</h2>
+            <span class="chumba-code">Room: {{ meeting.room_id }}</span>
+        </div>
+        <div class="conf-header-actions">
+            <span id="timer" class="timer">00:00:00</span>
+            <button onclick="document.getElementById('share-modal').classList.add('show')"
+                style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:0.82rem;display:flex;align-items:center;gap:6px;">
+                📨 Invite
+            </button>
+            {% if ni_mwenyekiti %}
+            <a href="{% url 'maliza_mkutano' meeting.id %}"
+               class="btn btn-sm btn-danger"
+               onclick="return confirm('End this meeting for everyone?')">🔚 End</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Body -->
+    <div class="conf-body">
+        <!-- Video Grid -->
+        <div class="video-area" id="video-area">
+            <div class="video-grid" id="video-grid">
+                <div class="video-tile local-tile" id="local-tile">
+                    <video id="local-video" autoplay muted playsinline></video>
+                    <div class="video-label">
+                        <span>{{ mtumiaji_name }}</span>
+                        {% if ni_mwenyekiti %}<span class="chair-badge">Chairperson</span>{% endif %}
+                    </div>
+                    <div class="video-off-overlay" id="local-video-off" style="display:none">
+                        <div class="avatar-big">{{ mtumiaji_name|first|upper }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="participants-panel" id="participants-panel">
+                <h3>Participants (<span id="count-washiriki">1</span>)</h3>
+                <ul id="washiriki-list">
+                    <li id="participant-{{ mtumiaji_id }}" class="participant-item me">
+                        <span class="p-avatar">{{ mtumiaji_name|first|upper }}</span>
+                        <span class="p-name">{{ mtumiaji_name }}</span>
+                        <span class="p-icons">
+                            <span id="my-mic-icon">🎙️</span>
+                            <span id="my-cam-icon">📹</span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-sidebar" id="chat-sidebar">
+            <div class="chat-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <h3>💬 Meeting Chat</h3>
+                <span style="font-size:0.73rem;color:rgba(255,255,255,0.35);">{{ meeting.room_id }}</span>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                {% for msg in chat_history %}
+                <div class="chat-msg {% if msg.mtumaji.id == mtumiaji_id %}me{% endif %}">
+                    <div class="msg-name">
+                        {% if msg.mtumaji.id == mtumiaji_id %}You{% else %}{{ msg.mtumaji.get_full_name|default:msg.mtumaji.username }}{% endif %}
+                        <span style="opacity:0.4;font-size:0.67rem;margin-left:4px;">{{ msg.wakati|date:"H:i" }}</span>
+                    </div>
+                    <div class="msg-bubble">{{ msg.ujumbe }}</div>
+                </div>
+                {% empty %}
+                <div class="chat-system">Meeting started. Say hello! 👋</div>
+                {% endfor %}
+            </div>
+            <div class="chat-input-area">
+                <textarea id="chat-input" placeholder="Type a message... (Enter to send)" rows="2"></textarea>
+                <button id="btn-send" class="btn-send">Send ➤</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Bar -->
+    <div class="control-bar">
+        <button class="ctrl-btn" id="btn-mic">
+            <span class="ctrl-icon">🎙️</span>
+            <span class="ctrl-label">Mic</span>
+        </button>
+        <button class="ctrl-btn" id="btn-cam">
+            <span class="ctrl-icon">📹</span>
+            <span class="ctrl-label">Camera</span>
+        </button>
+        <button class="ctrl-btn" id="btn-screen">
+            <span class="ctrl-icon">🖥️</span>
+            <span class="ctrl-label">Screen</span>
+        </button>
+        <button class="ctrl-btn" id="btn-hand">
+            <span class="ctrl-icon">✋</span>
+            <span class="ctrl-label">Hand</span>
+        </button>
+        <button class="ctrl-btn" id="btn-chat">
+            <span class="ctrl-icon">💬</span>
+            <span class="ctrl-label">Chat</span>
+            <span class="unread-badge" id="unread-badge" style="display:none">0</span>
+        </button>
+        <!--<button class="ctrl-btn" id="btn-participants">
+            <span class="ctrl-icon">👥</span>
+            <span class="ctrl-label">People</span>
+        </button>-->
+        <button class="ctrl-btn" onclick="document.getElementById('share-modal').classList.add('show')">
+            <span class="ctrl-icon">📨</span>
+            <span class="ctrl-label">Invite</span>
+        </button>
+        <button class="ctrl-btn ctrl-leave" id="btn-leave">
+            <span class="ctrl-icon">📵</span>
+            <span class="ctrl-label">Leave</span>
+        </button>
+    </div>
+</div>
+
+<!-- Hidden data -->
+<div id="conf-data"
+     data-chumba="{{ meeting.room_id }}"
+     data-user-id="{{ mtumiaji_id }}"
+     data-user-name="{{ mtumiaji_jina }}"
+     data-is-chair="{{ ni_mwenyekiti|yesno:'true,false' }}"
+     style="display:none"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chumba.js' %}"></script>
+{% endblock %}

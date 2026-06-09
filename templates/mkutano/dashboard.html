@@ -1,0 +1,102 @@
+{% extends 'mkutano/base.html' %}
+
+{% block title %}Dashboard | e-police{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h1>
+        <p class="page-subtitle">Dashboard for e-Police</p>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <span class="stat-num">{{ total_meetings }}</span>
+            <span class="stat-label">My meetings</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-num">{{ mikutano_nimealikwa.count }}</span>
+            <span class="stat-label">I've been invited to</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-num">{{ mikutano_inayoendelea.count }}</span>
+            <span class="stat-label">On going</span>
+        </div>
+    </div>
+
+    {% if mikutano_inayoendelea %}
+    <div class="section">
+        <h2 class="section-title">🔴 On going meeting now</h2>
+        <div class="mkutano-grid">
+            {% for meeting in mikutano_inayoendelea %}
+            <div class="mkutano-card active">
+                <div class="mkutano-status live">LIVE</div>
+                <h3>{{ meeting.name }}</h3>
+                <p>Chairperson: {{ meeting.chairperson.get_full_name|default:meeting.chairperson.username }}</p>
+                <p>Room: {{ meeting.room_id }}</p>
+                <a href="{% url 'start_meeting' meeting.id %}" class="btn btn-danger">Join Now</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="dashboard-grid">
+        <div class="section">
+            <div class="section-header">
+                <h2 class="section-title">My Meetings</h2>
+                <a href="{% url 'create_meeting' %}" class="btn btn-primary btn-sm">+ Create</a>
+            </div>
+            {% if mikutano_yangu %}
+            <div class="mkutano-list">
+                {% for mkutano in mikutano_yangu %}
+                <div class="mkutano-item">
+                    <div class="mkutano-info">
+                        <h4>{{ mkutano.name }}</h4>
+                        <p>{{ mkutano.starting|date:"d M Y, H:i" }} | <span class="badge badge-{{ mkutano.status }}">{{ mkutano.get_status_display }}</span></p>
+                    </div>
+                    <div class="mkutano-actions">
+                        <a href="{% url 'description' mkutano.id %}" class="btn btn-outline btn-sm">Description</a>
+                        {% if mkutano.status == 'waiting' %}
+                        <a href="{% url 'start_meeting' mkutano.id %}" class="btn btn-success btn-sm">Start</a>
+                        {% elif mkutano.status == 'continues' %}
+                        <a href="{% url 'room_meeting' mkutano.id %}" class="btn btn-danger btn-sm">Join</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>Not yet created any meetings. <a href="{% url 'create_meeting' %}">create now!</a></p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">I've been invited to  </h2>
+            {% if mikutano_nimealikwa %}
+            <div class="mkutano-list">
+                {% for mkutano in mikutano_nimealikwa %}
+                <div class="mkutano-item">
+                    <div class="mkutano-info">
+                        <h4>{{ mkutano.name }}</h4>
+                        <p>{{ mkutano.starting|date:"d M Y, H:i" }} | <span class="badge badge-{{ mkutano.status }}">{{ mkutano.get_hali_display }}</span></p>
+                    </div>
+                    <div class="mkutano-actions">
+                        {% if mkutano.hali == 'continues' %}
+                        <a href="{% url 'room_meeting' mkutano.id %}" class="btn btn-danger btn-sm">Join</a>
+                        {% else %}
+                        <a href="{% url 'description' mkutano.id %}" class="btn btn-outline btn-sm">Description</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><p>Not invited to any meetings.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

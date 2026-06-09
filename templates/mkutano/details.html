@@ -1,0 +1,86 @@
+{% extends 'mkutano/base.html' %}
+
+{% block title %}{{ meeting.jina }} | e-police{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1>{{ meeting.name }}</h1>
+            <span class="badge badge-{{ meeting.hali }} badge-lg">{{ meeting.get_hali_display }}</span>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'list_meetings' %}" class="btn btn-outline">← back</a>
+            {% if meeting.chairperson == request.user %}
+                <a href="{% url 'manage_invites' meeting.id %}" class="btn btn-primary">👥 Manage Invitations</a>
+            {% endif %}
+            {% if meeting.status == 'waiting' and meeting.chairperson == request.user %}
+            <a href="{% url 'start_meeting' meeting.id %}" class="btn btn-success">▶ start meeting</a>
+            {% elif meeting.status == 'continues' %}
+            <a href="{% url 'room_meeting' meeting.id %}" class="btn btn-danger">🔴 Join Meeting</a>
+            {% endif %}
+            
+        </div>
+    </div>
+
+    <div class="details-grid">
+        <div class="details-main">
+            <div class="detail-card">
+                <h3>Meeting Details</h3>
+                <table class="detail-table">
+                    <tr><th>Chairperson:</th><td>{{ meeting.chairperson.get_full_name|default:meeting.chairperson.username }}</td></tr>
+                    <tr><th>Start Date:</th><td>{{ meeting.starting|date:"d M Y, H:i" }}</td></tr>
+                    {% if meeting.ending %}<tr><th>End Date:</th><td>{{ meeting.ending|date:"d M Y, H:i" }}</td></tr>{% endif %}
+                    <tr><th>Room Number:</th><td><code>{{ meeting.room_number }}</code></td></tr>
+                    <tr><th>Status:</th><td><span class="badge badge-{{ meeting.status }}">{{ meeting.get_status_display }}</span></td></tr>
+                </table>
+                {% if meeting.maelezo %}
+                <div class="maelezo-box">
+                    <h4>Description:</h4>
+                    <p>{{ meeting.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+
+            {% for kumbukumbu in meeting.kumbukumbu.all %}
+            <div class="detail-card">
+                <h3>📝 logs for meeting</h3>
+                <h4>discussed issues:</h4>
+                <p>{{ kumbukumbu.yaliyojadiliwa }}</p>
+                {% if kumbukumbu.maamuzi %}
+                <h4>Decisions:</h4>
+                <p>{{ kumbukumbu.maamuzi }}</p>
+                {% endif %}
+                <small>secretary: {{ kumbukumbu.mwandishi.get_full_name|default:kumbukumbu.mwandishi.username }}</small>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="details-side">
+            <div class="detail-card">
+                <h3>Participants ({{ meeting.washiriki.count }})</h3>
+                <ul class="washiriki-list">
+                    <li class="mwenyekiti-item">
+                        <span class="avatar">{{ meeting.chairperson.username|first|upper }}</span>
+                        {{ meeting.chairperson.get_full_name|default:meeting.chairperson.username }}
+                        <span class="role-badge">Chairperson</span>
+                    </li>
+                    {% for mshiriki in meeting.washiriki.all %}
+                    <li>
+                        <span class="avatar">{{ mshiriki.username|first|upper }}</span>
+                        {{ mshiriki.get_full_name|default:mshiriki.username }}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {% if meeting.hali == 'continues' and meeting.mwenyekiti == request.user %}
+            <div class="detail-card danger-card">
+                <h3>Chairperson Actions</h3>
+                <a href="{% url 'maliza_mkutano' meeting.id %}" class="btn btn-outline-danger btn-full">🔚 End Meeting</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

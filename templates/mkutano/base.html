@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}e-police | Police Force{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/msingi.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <div class="coat-of-arms">
+              <img src="{% static 'img/tpflogo.png' %}" alt="TPF Logo" style="height:42px;width:auto;object-fit:contain;">
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">e-police</span>
+                <span class="brand-sub">Police Force</span>
+            </div>
+        </div>
+        {% if user.is_authenticated %}
+        <div class="navbar-menu">
+            <a href="{% url 'dashboard' %}" class="nav-link">Dashboard</a>
+            <a href="{% url 'list_meetings' %}" class="nav-link">Meeting</a>
+            <a href="{% url 'create_meeting' %}" class="nav-link btn-new">+ New Meeting</a>
+            <div class="user-info">
+                <span>{{ user.get_full_name|default:user.username }}</span>
+                <form method="post" action="{% url 'logout' %}" style="display:inline">
+    {% csrf_token %}
+    <button type="submit" class="nav-link logout" style="background:none;border:none;cursor:pointer;">logout</button>
+</form>
+            </div>
+        </div>
+        {% endif %}
+    </nav>
+
+    <main class="main-content">
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>© police force  | e-police v1.0</p>
+       
+    </footer>
+
+    <script src="{% static 'js/msingi.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

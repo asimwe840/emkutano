@@ -1,0 +1,69 @@
+{% extends 'mkutano/base.html' %}
+
+{% block title %}All meetings | e-Police{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>All Meetings</h1>
+        <a href="{% url 'create_meeting' %}" class="btn btn-primary">+ create new meeting</a>
+    </div>
+
+    {% if mikutano %}
+    <div class="mkutano-list full">
+        {% for m in mikutano %}
+        <div class="mkutano-item-full">
+            <div class="mkutano-status-bar status-{{ m.status }}"></div>
+            <div class="mkutano-body">
+                <div class="mkutano-main">
+                    <h3>{{ m.jina }}</h3>
+                    <p class="mkutano-meta">
+                        <span>📅 {{ m.starting|date:"d M Y, H:i" }}</span>
+                        <span>👤 {{ m.chairperson.get_full_name|default:m.chairperson.username }}</span>
+                        <span>🔑 {{ m.chumba_id }}</span>
+                    </p>
+                    {% if m.description %}<p class="mkutano-desc">{{ m.description|truncatewords:20 }}</p>{% endif %}
+                </div>
+                <div class="mkutano-side">
+                    <span class="badge badge-{{ m.status }}">{{ m.get_status_display }}</span>
+                    <div class="btn-group">
+                        <a href="{% url 'description' m.id %}" class="btn btn-outline btn-sm">Description</a>
+                    {% if m.chairperson == request.user %}
+                        <a href="{% url 'manage_invites' m.id %}" class="btn btn-outline btn-sm">
+                            👥 Invites
+                        </a>
+                    {% endif %}
+                     <button class="btn btn-outline btn-sm" 
+                        onclick="shareLink('{{ request.scheme }}://{{ request.get_host }}{% url 'room_meeting' m.id %}',
+                        '{{ m.jina }}',
+                        '{{ m.chumba_id }}')"
+                         title="Share meeting link">
+                          📨 Share
+                    </button>
+                     {% if m.status == 'waiting' and m.chairperson == request.user %}
+                        <a href="{% url 'start_meeting' m.id %}" class="btn btn-success btn-sm">▶ Start</a>
+    
+                     {% elif m.status == 'continues' %}
+                    <a href="{% url 'room_meeting' m.id %}" class="btn btn-danger btn-sm">🔴 Join</a>
+    
+                    {% elif m.status == 'waiting' and m.chairperson != request.user %}
+                         <span class="btn btn-sm" style="background:#f1f5f9;color:#64748b;cursor:default;">
+                                 ⏳ Waiting for host to start
+                          </span>
+                    {% endif %}
+                </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state large"> 
+        <div class="empty-icon">📋</div>
+        <h3>No meetings yet</h3>
+        <p>Click the button below to create your first meeting</p>
+        <a href="{% url 'create_meeting' %}" class="btn btn-primary ">Create Meeting</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
